@@ -1,0 +1,16 @@
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+build/
+android/.gradle/
+android/local.properties
+android/app/google-services.json
+*.jks
+*.keystore
+.env
+service-account*.json
+bot/venv/
+bot/__pycache__/
+__pycache__/
+*.py[cod]

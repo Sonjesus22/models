@@ -1,1 +1,84 @@
-# models
+# E.ROBOT AI PRO
+
+E.ROBOT is a Flutter Android terminal for a Deriv MetaTrader 5 account, with a
+Firestore-backed control plane and a Python trading worker for a Windows VPS.
+The app opens directly into its three tabs (Chart, Robot, Chat) and silently
+creates a Firebase anonymous session; there is no sign-in screen. A one-time
+risk notice is shown without blocking access to the app.
+
+> **Risk warning:** Algorithmic trading involves substantial risk of loss. High
+> leverage can magnify losses. Test on a Deriv-Demo account before connecting
+> real funds. Signals are indicators, not predictions or guarantees. Enable
+> real-account trading only if you understand that losses can exceed your
+> expectations.
+
+## Mobile app setup
+
+1. Install Flutter stable and Android Studio / Android SDK. Generate the
+   Android host project from this Flutter package by running
+   `flutter create --platforms android --project-name erobot_ai .` in the
+   repository root.
+2. Create a Firebase project and register the Android app using the package
+   name `com.example.erobot_ai` (or update `android/app/build.gradle` if you
+   choose a different application ID).
+3. Enable **Authentication → Anonymous** and create a Cloud Firestore database.
+   Deploy `firebase/firestore.rules` to that database.
+4. Add the Android `google-services.json` file to `android/app/`. Configure
+   Firebase Cloud Messaging for the same project. Do not commit credentials.
+5. From the project root run `flutter pub get`, then `flutter run`.
+
+Firebase initialization uses the native Android Firebase configuration.
+The first launch starts an anonymous session and creates `users/{uid}` with
+demo defaults. The robot tab writes account settings and commands to Firestore.
+Notifications are opt-in through the Android notification permission.
+
+## Windows VPS bot setup
+
+The MetaTrader 5 terminal and its Python package require **Windows**. Use
+Windows Server or a Windows GUI VPS with a signed-in desktop session; Linux,
+macOS, WSL, and headless Wine are not supported. The worker exits immediately
+with a clear message on non-Windows platforms.
+
+1. Install Python 3.11 (64-bit), the MetaTrader 5 desktop terminal, and log in
+   to the Deriv MT5 account you intend to use. Confirm the terminal is connected
+   before launching the worker.
+2. Copy this repository to the VPS. In a Python 3.11 virtual environment, run
+   `py -3.11 -m pip install -r bot/requirements.txt`.
+3. Create a Firebase service account with the minimum Firestore and FCM
+   permissions required by the worker. Store its JSON key outside the
+   repository with access limited to the Windows service account. Never place
+   the key in the app or commit it.
+4. Enable Firebase Anonymous Authentication and create a user by opening the
+   app. Configure the worker environment variables `GOOGLE_APPLICATION_CREDENTIALS`
+   to the service-account JSON file path and `EROBOT_UID` to the anonymous
+   user's Firebase UID, then run `py -3.11 bot/bot.py`.
+5. Keep the terminal and worker running in the same interactive Windows user
+   session. Verify connection and status in the Robot tab before starting.
+
+The worker polls every two seconds. `/connect` initializes MT5 from the
+credentials stored in that user's Firestore document; `/start` activates the
+state machine, `/stop` returns it to armed, and `/close_all` requests closing
+all positions. When active, it evaluates the selected symbol on H1 with EMA 60
+and EMA 200, places a market order when that symbol has no open position, uses
+the configured stop loss and take profit, caps volume by both configured lots
+and the risk-per-trade budget, and disarms when the realized daily loss limit
+is reached. It publishes the latest 200 candles, account statistics, closed
+trades, indicator signals, FCM alerts, and an indicator-based response to chat
+messages mentioning gold/XAUUSD.
+
+## Important credential and deployment notes
+
+The requested account fields include `mt5_password` in Firestore so a worker
+can connect unattended. Firestore rules restrict each app user to their own
+document, but a Firestore document is not a secrets vault: project
+administrators and service accounts with access can read that password. Use a
+dedicated demo account during testing, restrict service-account access, rotate
+the MT5 password if it is exposed, and do not use this sample deployment for
+funds you cannot afford to lose. Firebase Admin SDK credentials bypass
+Firestore security rules.
+
+Never run multiple workers for the same UID: they can race to process commands
+and place duplicate orders. Keep the bot on a secured, patched Windows VPS,
+restrict RDP and service-account file permissions, and stop the worker before
+changing account credentials. Chat responses and FCM notifications depend on
+the bot worker being online.
