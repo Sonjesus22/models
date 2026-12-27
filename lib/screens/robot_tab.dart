@@ -321,7 +321,7 @@ class _RobotTabState extends State<RobotTab> {
             ]),
             const SizedBox(height: 10),
             Row(children: [
-              Expanded(child: _input(_dailyLoss, 'Max daily loss $', keyboard: const TextInputType.numberWithOptions(decimal: true))),
+              Expanded(child: _input(_dailyLoss, 'Max daily loss \$', keyboard: const TextInputType.numberWithOptions(decimal: true))),
               const SizedBox(width: 10),
               Expanded(child: _input(_quality, 'Minimum quality %', keyboard: TextInputType.number)),
             ]),

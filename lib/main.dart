@@ -1,6 +1,7 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:erobot_ai/screens/home_screen.dart';
+import 'package:erobot_ai/screens/personal_preview_screen.dart';
 import 'package:erobot_ai/services/session_service.dart';
 
 Future<void> main() async {
