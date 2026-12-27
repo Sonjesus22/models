@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import re
+import os
 import sys
 from pathlib import Path
 
@@ -126,8 +127,9 @@ def main() -> None:
     if not all((settings, app_build, activity, manifest.exists())):
         raise RuntimeError("Run `flutter create --platforms android` before configuring Android.")
 
-    insert_plugin(settings, "settings")
-    insert_plugin(app_build, "app")
+    if os.environ.get("EROBOT_CONFIGURE_FIREBASE", "1") != "0":
+        insert_plugin(settings, "settings")
+        insert_plugin(app_build, "app")
     if app_build.suffix == ".kts":
         configure_kotlin(app_build)
     else:

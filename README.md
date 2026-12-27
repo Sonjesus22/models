@@ -34,6 +34,17 @@ Notifications are opt-in through the Android notification permission.
 
 ## Downloading and publishing Android builds
 
+For a Firebase-free personal preview APK, open the repository's **Actions**
+tab, choose **Personal Android preview APK**, and select **Run workflow**.
+The same build runs automatically when the app branch is updated. When it
+finishes, open the workflow run and download the
+`erobot-personal-preview-apk` artifact. Install its APK on your Android phone.
+This preview stores only basic preferences locally; Firebase, terminal
+connection, trading, live prices, chat, and notifications are intentionally
+unavailable until Firebase and the Windows VPS bot are configured. The preview
+APK is signed with a disposable key and is not suitable for publishing or
+upgrading to future signed releases.
+
 The GitHub Actions workflow `.github/workflows/android-release.yml` builds a
 signed installable APK and a signed Android App Bundle (AAB) when a `v*` tag is
 pushed. It publishes both files as assets on a GitHub Release. Anyone can
@@ -62,6 +73,12 @@ Firebase app is configured and all signing secrets are present, merge the
 release-ready app to the default branch and push a version tag, for example
 `git tag v1.0.0 && git push origin v1.0.0`. The workflow then publishes APK and
 AAB assets on the public GitHub Release.
+
+**Download privacy:** this GitHub repository is currently public. Workflow
+artifacts and release assets in a public repository are accessible to others,
+not only the repository owner. Don't upload personal account credentials or
+private signing keys into the preview build. To restrict APK downloads, the
+repository owner must move the project to a private GitHub repository.
 
 ## Windows VPS bot setup
 

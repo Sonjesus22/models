@@ -5,15 +5,29 @@ import 'package:erobot_ai/services/session_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Firebase.initializeApp();
-  final session = SessionService.instance.ensureSession();
-  runApp(ErobotApp(session: session));
+  Future<String>? session;
+  var firebaseEnabled = false;
+  try {
+    await Firebase.initializeApp();
+    session = SessionService.instance.ensureSession();
+    firebaseEnabled = true;
+  } on FirebaseException {
+    debugPrint('Firebase is not configured; starting in personal preview mode.');
+  } catch (error) {
+    debugPrint('Firebase initialization failed; starting in personal preview mode: $error');
+  }
+  runApp(ErobotApp(session: session, firebaseEnabled: firebaseEnabled));
 }
 
 class ErobotApp extends StatelessWidget {
-  const ErobotApp({super.key, required this.session});
+  const ErobotApp({
+    super.key,
+    required this.session,
+    required this.firebaseEnabled,
+  });
 
-  final Future<String> session;
+  final Future<String>? session;
+  final bool firebaseEnabled;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -22,7 +36,9 @@ class ErobotApp extends StatelessWidget {
         themeMode: ThemeMode.system,
         theme: _theme(Brightness.light),
         darkTheme: _theme(Brightness.dark),
-        home: HomeScreen(session: session),
+        home: firebaseEnabled && session != null
+            ? HomeScreen(session: session!)
+            : const PersonalPreviewScreen(),
       );
 
   ThemeData _theme(Brightness brightness) {
