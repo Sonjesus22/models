@@ -6,6 +6,7 @@ build/
 android/.gradle/
 android/local.properties
 android/app/google-services.json
+android/app/release-key.jks
 *.jks
 *.keystore
 .env

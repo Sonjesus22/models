@@ -16,11 +16,11 @@ risk notice is shown without blocking access to the app.
 
 1. Install Flutter stable and Android Studio / Android SDK. Generate the
    Android host project from this Flutter package by running
-   `flutter create --platforms android --project-name erobot_ai .` in the
-   repository root.
-2. Create a Firebase project and register the Android app using the package
-   name `com.example.erobot_ai` (or update `android/app/build.gradle` if you
-   choose a different application ID).
+   `flutter create --platforms android --project-name erobot_ai --org com.erobot .`
+   in the repository root, followed by `python3 scripts/configure_android.py`.
+   The configured permanent Android package ID is `com.erobot.ai`.
+2. Create a Firebase project and register an Android app with package ID
+   `com.erobot.ai`.
 3. Enable **Authentication → Anonymous** and create a Cloud Firestore database.
    Deploy `firebase/firestore.rules` to that database.
 4. Add the Android `google-services.json` file to `android/app/`. Configure
@@ -31,6 +31,37 @@ Firebase initialization uses the native Android Firebase configuration.
 The first launch starts an anonymous session and creates `users/{uid}` with
 demo defaults. The robot tab writes account settings and commands to Firestore.
 Notifications are opt-in through the Android notification permission.
+
+## Downloading and publishing Android builds
+
+The GitHub Actions workflow `.github/workflows/android-release.yml` builds a
+signed installable APK and a signed Android App Bundle (AAB) when a `v*` tag is
+pushed. It publishes both files as assets on a GitHub Release. Anyone can
+download the APK from that public release and sideload it on an Android phone
+after allowing installs from their browser. The AAB is the artifact to upload
+to Google Play Console; publishing there requires the owner's Play developer
+account, store listing, content declarations, and review.
+
+Before tagging a release, configure these repository Actions secrets:
+
+| Secret | Value |
+| --- | --- |
+| `FIREBASE_ANDROID_CONFIG` | Full contents of the Firebase Android `google-services.json` for package `com.erobot.ai` |
+| `ANDROID_KEYSTORE_BASE64` | Base64 encoding of the private release keystore |
+| `ANDROID_KEYSTORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Signing key alias |
+| `ANDROID_KEY_PASSWORD` | Signing key password |
+
+Create a long-lived upload keystore once with `keytool -genkeypair -v
+-keystore erobot-release.jks -alias erobot-release -keyalg RSA -keysize 2048
+-validity 10000`, then store it and its passwords securely. Keep a private
+backup: every app update must use the same signing key. Never commit the
+keystore or share it in chat. Encode the file as Base64 on a trusted machine
+and add the values as Actions secrets in the repository settings. Once the
+Firebase app is configured and all signing secrets are present, merge the
+release-ready app to the default branch and push a version tag, for example
+`git tag v1.0.0 && git push origin v1.0.0`. The workflow then publishes APK and
+AAB assets on the public GitHub Release.
 
 ## Windows VPS bot setup
 
