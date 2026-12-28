@@ -1,0 +1,61 @@
+name: Personal Android preview APK
+
+on:
+  push:
+    branches:
+      - feature/erobot-ai-mt5-trading-app
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-preview:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android host project
+        run: flutter create --platforms android --project-name erobot_ai --org com.erobot .
+
+      - name: Configure Firebase-free personal preview
+        run: |
+          mkdir -p "$HOME/.android"
+          keytool -genkeypair -noprompt \
+            -keystore "$HOME/.android/debug.keystore" \
+            -storepass android \
+            -alias androiddebugkey \
+            -keypass android \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -dname "CN=E.ROBOT Personal Preview, OU=Personal, O=E.ROBOT, L=Local, ST=Local, C=US"
+          ANDROID_KEYSTORE_FILE="$HOME/.android/debug.keystore" \
+            EROBOT_CONFIGURE_FIREBASE=0 \
+            python3 scripts/configure_android.py
+
+      - name: Build personal preview APK
+        run: |
+          flutter pub get
+          flutter build apk --release --build-name 1.0.0 --build-number "$GITHUB_RUN_NUMBER"
+
+      - name: Upload APK for download
+        uses: actions/upload-artifact@v4
+        with:
+          name: erobot-personal-preview-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
+          retention-days: 30

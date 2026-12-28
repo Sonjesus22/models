@@ -1,0 +1,28 @@
+name: erobot_ai
+description: E.ROBOT AI algorithmic trading terminal for Deriv MT5.
+publish_to: none
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.6.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cloud_firestore: ^5.6.0
+  firebase_core: ^3.10.0
+  firebase_auth: ^5.4.0
+  firebase_messaging: ^15.2.0
+  shared_preferences: ^2.3.5
+  intl: ^0.20.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/logo_dark.png
+    - assets/logo_light.png

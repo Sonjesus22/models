@@ -1,0 +1,93 @@
+name: Android releases
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Android host project
+        run: flutter create --platforms android --project-name erobot_ai --org com.erobot .
+
+      - name: Configure Firebase
+        env:
+          FIREBASE_ANDROID_CONFIG: ${{ secrets.FIREBASE_ANDROID_CONFIG }}
+        run: |
+          test -n "$FIREBASE_ANDROID_CONFIG" || {
+            echo "::error::Set the FIREBASE_ANDROID_CONFIG repository secret to the Android google-services.json contents."
+            exit 1
+          }
+          printf '%s' "$FIREBASE_ANDROID_CONFIG" > android/app/google-services.json
+
+      - name: Configure Android identity and signing
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || {
+            echo "::error::Set the ANDROID_KEYSTORE_BASE64 repository secret before creating a release."
+            exit 1
+          }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || {
+            echo "::error::Set the ANDROID_KEYSTORE_PASSWORD repository secret before creating a release."
+            exit 1
+          }
+          test -n "$ANDROID_KEY_ALIAS" || {
+            echo "::error::Set the ANDROID_KEY_ALIAS repository secret before creating a release."
+            exit 1
+          }
+          test -n "$ANDROID_KEY_PASSWORD" || {
+            echo "::error::Set the ANDROID_KEY_PASSWORD repository secret before creating a release."
+            exit 1
+          }
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release-key.jks
+          echo "ANDROID_KEYSTORE_FILE=$GITHUB_WORKSPACE/android/app/release-key.jks" >> "$GITHUB_ENV"
+          python3 scripts/configure_android.py
+
+      - name: Resolve packages and build distributables
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          flutter pub get
+          flutter build apk --release --build-name "$version" --build-number "$GITHUB_RUN_NUMBER"
+          flutter build appbundle --release --build-name "$version" --build-number "$GITHUB_RUN_NUMBER"
+
+      - name: Publish APK and Play Store bundle to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="${GITHUB_REF_NAME}"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" \
+              --title "E.ROBOT AI PRO $tag" --generate-notes
+          fi
+          gh release upload "$tag" \
+            build/app/outputs/flutter-apk/app-release.apk \
+            build/app/outputs/bundle/release/app-release.aab \
+            --repo "$GITHUB_REPOSITORY" --clobber
